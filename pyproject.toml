@@ -9,7 +9,7 @@ description = "Minimal YouTube frontend for the terminal: search, pick, play wit
 readme = "README.md"
 license = "0BSD"
 license-files = ["LICENSE"]
-authors = [{ name = "ytcli-term contributors", email = "tobi.freebuff@pato.at" }]
+authors = [{ name = "tobuff" }]
 requires-python = ">=3.10"
 keywords = ["youtube", "terminal", "tui", "mpv", "yt-dlp", "cli", "music"]
 classifiers = [

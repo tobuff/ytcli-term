@@ -12,18 +12,22 @@ distractions.
   2  Chill Lofi Mix [chill lo-fi hip hop beats]     1:44:52  36M …
 ```
 
-## Requirements
+![ytcli showing search results in a terminal](https://raw.githubusercontent.com/tobuff/ytcli-term/main/screenshot.png)
+
+## Dependencies
 
 | Needed | For |
 | --- | --- |
-| Python ≥ 3.10 | runs natively; the only runtime dependency is `rich` |
-| [mpv](https://mpv.io/) | playback (with `--term-osd-bar` as the progress bar) |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | stream extraction; ytcli prefers `.venv/bin/yt-dlp` next to the script, then `yt-dlp` from `PATH`, then the Python module |
+| Python ≥ 3.10 | Runtime |
+| [rich](https://github.com/Textualize/rich) | Terminal interface |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | YouTube search and stream extraction |
+| [mpv](https://mpv.io/) | Playback |
 | `mpv-mpris` *(optional)* | title and control via MPRIS (playerctl, Waybar) |
 | `wl-copy`, `xclip` or `xsel` *(optional)* | copy a link with `Ctrl+Y` |
 
-If `mpv`, `yt-dlp`, `rich` or a Unix terminal is missing, ytcli stops right
-away with a readable message instead of a traceback.
+ytcli prefers `.venv/bin/yt-dlp` next to the script, then `yt-dlp` from `PATH`,
+then the Python module. If `mpv`, `yt-dlp`, `rich` or a Unix terminal is
+missing, it stops right away with a readable message instead of a traceback.
 
 ## Installation
 
