@@ -11,3 +11,6 @@ dist/
 # Nutzerdaten: Verlauf
 history.json
 history.json.tmp
+
+# PyPI-Token (nicht einchecken)
+.pypirc
