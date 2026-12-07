@@ -1,5 +1,9 @@
 # ytcli
 
+[![PyPI](https://img.shields.io/pypi/v/ytcli-term?label=PyPI)](https://pypi.org/project/ytcli-term/)
+[![Python versions](https://img.shields.io/pypi/pyversions/ytcli-term.svg)](https://pypi.org/project/ytcli-term/)
+[![License: 0BSD](https://img.shields.io/badge/license-0BSD-blue.svg)](https://github.com/tobuff/ytcli-term/blob/main/LICENSE)
+
 A minimalist YouTube frontend for your terminal: type a query, pick a result
 with the arrow keys, press Enter — mpv plays it. No browser, no clicks, no
 distractions.
@@ -107,6 +111,7 @@ and playback still works.
 | --- | --- |
 | `ytcli.py` | the whole program |
 | `pyproject.toml`, `uv.lock` | dependencies (`rich`, `yt-dlp`) and packaging (`ytcli-term`) |
+| `CHANGELOG.md` | what changed between releases |
 | `history.json` | playback history (optional, created on demand) |
 
 ## Troubleshooting

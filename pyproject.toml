@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ytcli-term"
-version = "0.1.0"
+version = "0.1.1"
 description = "Minimal YouTube frontend for the terminal: search, pick, play with mpv."
 readme = "README.md"
 license = "0BSD"
@@ -13,6 +13,7 @@ authors = [{ name = "tobuff" }]
 requires-python = ">=3.10"
 keywords = ["youtube", "terminal", "tui", "mpv", "yt-dlp", "cli", "music"]
 classifiers = [
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX",
@@ -21,6 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Multimedia :: Sound/Audio :: Players",
     "Topic :: Multimedia :: Video",
+    "Topic :: Terminals",
 ]
 dependencies = [
     "rich>=13.0",
@@ -31,9 +33,13 @@ dependencies = [
 Homepage = "https://github.com/tobuff/ytcli-term"
 Repository = "https://github.com/tobuff/ytcli-term"
 Issues = "https://github.com/tobuff/ytcli-term/issues"
+Changelog = "https://github.com/tobuff/ytcli-term/blob/main/CHANGELOG.md"
 
 [project.scripts]
 ytcli = "ytcli:main"
 
 [tool.hatch.build.targets.wheel]
 only-include = ["ytcli.py"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".freebuff/"]
