@@ -1,132 +1,89 @@
 # ytcli
 
-[![PyPI](https://img.shields.io/pypi/v/ytcli-term?label=PyPI)](https://pypi.org/project/ytcli-term/)
-[![Python versions](https://img.shields.io/pypi/pyversions/ytcli-term.svg)](https://pypi.org/project/ytcli-term/)
-[![License: 0BSD](https://img.shields.io/badge/license-0BSD-blue.svg)](https://github.com/tobuff/ytcli-term/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/ytcli-term)](https://pypi.org/project/ytcli-term/)
+[![Python](https://img.shields.io/pypi/pyversions/ytcli-term)](https://pypi.org/project/ytcli-term/)
+[![License](https://img.shields.io/badge/license-0BSD-blue.svg)](https://github.com/tobuff/ytcli-term/blob/main/LICENSE)
 
-A minimalist YouTube frontend for your terminal: type a query, pick a result
-with the arrow keys, press Enter — mpv plays it. No browser, no clicks, no
-distractions.
+A minimal YouTube frontend for the terminal. Search, select and play videos directly with mpv.
 
+```text
+ ytcli   trap christmas   20 results
+
+  #  Title                                      Time   Views  Channel
+ ──────────────────────────────────────────────────────────────────────────
+  1  TRAP CHRISTMAS                             3:23      1M  Emmanuel N P…
+  2  HERE COMES SANTA CLAUS (TRAP REMIX)        2:20     28M  Trap Music N…
+  3  CHRISTMAS TRAP MUSIC MIX 🎅             1:02:29     963K Trap Music N…
+  4  Ronettes - Sleigh Bells (Trap Remix)       2:12     26M  TrapMusicHDT…
+  5  CHRISTMAS TRAP MIX 2025                 1:02:29      5M  Dream the Tr…
+  6  Jingle Bells (Trap Remix)                  1:53      5M  TrapMusicHD
+
+  ↑/↓ select   Enter play/search   Shift+Enter audio
+  h + Enter: history   q + Enter: quit   Esc: clear
+
+ ♪ Audio: CHRISTMAS TRAP MIX 2025 is playing ...
+
+ >
 ```
- ytcli   lofi hip hop   20 results
- ────────────────────────────────────────────────────────────────────
-  #  Title                                          Time   Views …
-  1  lofi hip hop radio 📚 beats to relax/study to  LIVE   live  …
-  2  Chill Lofi Mix [chill lo-fi hip hop beats]     1:44:52  36M …
-```
 
-![ytcli showing search results in a terminal](https://raw.githubusercontent.com/tobuff/ytcli-term/main/screenshot.png)
+## ✨ Features
 
-## Dependencies
+- 🔎 Search YouTube videos and playlists
+- ▶️ Play videos with mpv
+- 🎧 Audio-only playback
+- 📜 Playback history
+- 🔗 Copy video links
+- ⌨️ Keyboard-driven interface
+- Uses YouTube's internal **Innertube API** to retrieve search results, with yt-dlp as a fallback.
+- **No login, API key or access token required.** Just install and run.
 
-| Needed | For |
-| --- | --- |
-| Python ≥ 3.10 | Runtime |
-| [rich](https://github.com/Textualize/rich) | Terminal interface |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | YouTube search and stream extraction |
-| [mpv](https://mpv.io/) | Playback |
-| `mpv-mpris` *(optional)* | title and control via MPRIS (playerctl, Waybar) |
-| `wl-copy`, `xclip` or `xsel` *(optional)* | copy a link with `Ctrl+Y` |
+## 📦 Installation
 
-ytcli prefers `.venv/bin/yt-dlp` next to the script, then `yt-dlp` from `PATH`,
-then the Python module. If `mpv`, `yt-dlp`, `rich` or a Unix terminal is
-missing, it stops right away with a readable message instead of a traceback.
-
-## Installation
-
-From PyPI:
+**Requirements:** Python 3.10+, mpv and yt-dlp.
 
 ```bash
-pip install ytcli-term        # or: uv tool install ytcli-term
+pip install ytcli-term
 ```
 
-The command it installs is `ytcli`; the distribution is called `ytcli-term`
-because `ytcli` is already taken on PyPI.
-
-From source:
+Or with uv:
 
 ```bash
-uv sync
-uv run ytcli
+uv tool install ytcli-term
 ```
 
-Without uv:
+Install system dependencies on Arch / Manjaro:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -e .
-.venv/bin/ytcli
+sudo pacman -S mpv yt-dlp
 ```
 
-`mpv` and `yt-dlp` must be available; on Arch/Manjaro for example
-`sudo pacman -S mpv mpv-mpris`, on Debian/Ubuntu `sudo apt install mpv`.
+## 🚀 Usage
 
-## Keys
+```bash
+ytcli
+```
 
-Commands run **only after Enter** — typing alone does nothing.
+Type a search query and press `Enter`. Select a result with the arrow keys and press `Enter` to play.
+
+## ⌨️ Keyboard shortcuts
 
 | Key | Action |
-| --- | --- |
-| text + `Enter` | search |
-| `p <text>` + `Enter` | search playlists only (adds an “Items” column) |
-| `Enter` (empty input) | play the selected entry as video (max. 1080p) |
-| `Shift+Enter` / `Ctrl+A` | play the selected entry as audio (best quality) |
-| `↑` `↓`, `PgUp` `PgDn`, `Home` `End` | move the selection |
-| `h` + `Enter` | open history (inside history: reload) |
-| `Esc` | clear the input; inside history: back to search |
-| `Ctrl+Y` | copy the selected entry’s link |
-| `q` / `e` + `Enter`, `Ctrl+C`, `Ctrl+D` | quit |
-| `Ctrl+U`, `Ctrl+W`, `Ctrl+L`, `Backspace` | clear input, delete word, redraw, delete character |
+|---|---|
+| `Enter` | Search / play selected video |
+| `Shift+Enter` / `Ctrl+A` | Play audio only |
+| `p <query>` | Search playlists |
+| `↑` / `↓` | Select result |
+| `PgUp` / `PgDn` | Scroll results |
+| `h` + `Enter` | Open history |
+| `Esc` | Clear input / back |
+| `Ctrl+Y` | Copy video link |
+| `q` + `Enter` | Quit |
 
-Entries you already played are shown in **green**. When the window gets narrow,
-the title shrinks first, then the channel, date and views columns drop away;
-resizing redraws immediately.
+## ⚙️ Optional
 
-## Playback and errors
+- `mpv-mpris` – Media controls and metadata in Waybar / playerctl
+- `wl-copy`, `xclip` or `xsel` – Copy links to clipboard
 
-mpv runs in the foreground of your terminal so its progress bar and status line
-update in place. If mpv reports an error, the message appears below the prompt
-and ytcli asks:
+## 📜 License
 
-- `Enter` — retry through yt-dlp (downloads the stream and pipes it into mpv)
-- `Esc` — cancel
-
-## History
-
-Every played video is stored as JSON with timestamp, title, channel, duration
-and URL. The location is:
-
-1. `history.json` **next to `ytcli.py`**, if that file already exists, so
-   existing histories keep working,
-2. otherwise `~/.local/share/ytcli/history.json`.
-
-The second case keeps installed copies working even when the program folder is
-read-only. If the history cannot be written, the status line says so at startup
-and playback still works.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `ytcli.py` | the whole program |
-| `pyproject.toml`, `uv.lock` | dependencies (`rich`, `yt-dlp`) and packaging (`ytcli-term`) |
-| `CHANGELOG.md` | what changed between releases |
-| `history.json` | playback history (optional, created on demand) |
-
-## Troubleshooting
-
-- **“This video is not available” although it plays in a browser**: usually an
-  outdated yt-dlp. Compare `.venv/bin/yt-dlp --version` (preferred) with
-  `yt-dlp --version` on your `PATH` and update, e.g. with `uv lock --upgrade`.
-- **No status line during playback**: mpv needs a real terminal; inside pipes
-  or background processes it does not draw the OSD bar.
-- **`Ctrl+Y` reports “Kopieren fehlgeschlagen”**: install `wl-copy` (Wayland),
-  `xclip` or `xsel` (X11).
-- **No title in Waybar/playerctl**: install `mpv-mpris` (on Arch:
-  `sudo pacman -S mpv-mpris`).
-
-## License
-
-0BSD (BSD Zero Clause) — do whatever you want with it; no attribution is
-required. See [LICENSE](LICENSE).
+[0BSD](https://github.com/tobuff/ytcli-term/blob/main/LICENSE)

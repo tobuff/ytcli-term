@@ -4,6 +4,17 @@ All notable changes to ytcli are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [semantic versioning](https://semver.org/).
 
+## [0.1.2] – 2026-12-07
+
+Documentation-only release; the program itself is unchanged.
+
+### Changed
+
+- Rewrote the README around features, installation, usage and shortcuts,
+  with a fresh terminal excerpt instead of the old screenshot.
+- Pointed the license badge and license link at absolute URLs so they resolve
+  on PyPI as well.
+
 ## [0.1.1] – 2026-12-07
 
 Release polish for the first published version; the program itself is
@@ -35,5 +46,6 @@ First release, published to PyPI as `ytcli-term`.
 - On mpv errors, an optional fallback that pipes yt-dlp through mpv.
 - Responsive table that drops columns on narrow terminals.
 
+[0.1.2]: https://github.com/tobuff/ytcli-term/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tobuff/ytcli-term/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tobuff/ytcli-term/releases/tag/v0.1.0

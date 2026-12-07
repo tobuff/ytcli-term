@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ytcli-term"
-version = "0.1.1"
+version = "0.1.2"
 description = "Minimal YouTube frontend for the terminal: search, pick, play with mpv."
 readme = "README.md"
 license = "0BSD"
