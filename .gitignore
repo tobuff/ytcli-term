@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Umgebung und Build-Artefakte
+.venv/
+build/
+dist/
+
+# Nutzerdaten: Verlauf
+history.json
+history.json.tmp
