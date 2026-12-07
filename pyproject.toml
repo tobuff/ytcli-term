@@ -27,6 +27,11 @@ dependencies = [
     "yt-dlp>=2024.1.1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/tobuff/ytcli-term"
+Repository = "https://github.com/tobuff/ytcli-term"
+Issues = "https://github.com/tobuff/ytcli-term/issues"
+
 [project.scripts]
 ytcli = "ytcli:main"
 
