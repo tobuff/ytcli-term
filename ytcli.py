@@ -33,6 +33,7 @@ import re
 import select
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,25 @@ USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/126.0.0.0 Safari/537.36"
 )
+
+
+# Manche Netze haben kein funktionierendes IPv6. YouTube liefert dann viele
+# nicht erreichbare IPv6-Adressen vor den IPv4-Adressen, und urllib wartet pro
+# Adresse bis zum Timeout – die Suche wirkt minutenlang wie eingefroren.
+# Deshalb IPv6-Adressen nach hinten sortieren, damit IPv4 zuerst drankommt.
+_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_first(host, port, family=0, type=0, proto=0, flags=0):
+    infos = _getaddrinfo(host, port, family, type, proto, flags)
+    if family != socket.AF_UNSPEC:
+        return infos
+    ipv4 = [info for info in infos if info[0] == socket.AF_INET]
+    ipv6 = [info for info in infos if info[0] == socket.AF_INET6]
+    return ipv4 + ipv6
+
+
+socket.getaddrinfo = _ipv4_first
 
 
 # --------------------------------------------------------------------------
