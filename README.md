@@ -18,7 +18,7 @@ A minimal YouTube frontend for the terminal. Search, select and play videos dire
   5  CHRISTMAS TRAP MIX 2025                 1:02:29      5M  Dream the Tr…
   6  Jingle Bells (Trap Remix)                  1:53      5M  TrapMusicHD
 
-  ↑/↓ select   Enter play/search   Shift+Enter audio
+  ↑/↓ select   Enter play/search   Shift+Enter audio   Ctrl+A audio download
   h + Enter: history   q + Enter: quit   Esc: clear
 
  ♪ Audio: CHRISTMAS TRAP MIX 2025 is playing ...
@@ -31,6 +31,7 @@ A minimal YouTube frontend for the terminal. Search, select and play videos dire
 - 🔎 Search YouTube videos and playlists
 - ▶️ Play videos with mpv
 - 🎧 Audio-only playback
+- ⬇️ Download the audio track of a result to the directory you started ytcli from
 - 📜 Playback history
 - 🔗 Copy video links
 - ⌨️ Keyboard-driven interface
@@ -70,7 +71,8 @@ Type a search query and press `Enter`. Select a result with the arrow keys and p
 | Key | Action |
 |---|---|
 | `Enter` | Search / play selected video |
-| `Shift+Enter` / `Ctrl+A` | Play audio only |
+| `Shift+Enter` / `Ctrl+Enter` | Play audio only |
+| `Ctrl+A` | Download the audio track of the selected entry to the directory ytcli was started from |
 | `p <query>` | Search playlists |
 | `↑` / `↓` | Select result |
 | `PgUp` / `PgDn` | Scroll results |

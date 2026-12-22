@@ -5,7 +5,9 @@ Start:  python3 ytcli.py   (oder: uv run ytcli.py)
 
 Suchbegriff eintippen und Enter drücken. In der Trefferliste mit den
 Pfeiltasten auswählen: Enter spielt das Video (max. 1080p), Shift+Enter
-(bzw. Ctrl+A) spielt nur das Audio in bester Qualität. Befehle werden erst
+(bzw. Ctrl+Enter) spielt nur das Audio in bester Qualität, Ctrl+A lädt nur
+die Audiospur des markierten Eintrags in das Verzeichnis, aus dem ytcli
+gestartet wurde. Befehle werden erst
 mit Enter ausgeführt: "h" öffnet den Verlauf, "q" oder "e" beendet das
 Programm (Ctrl+C geht auch). Im Verlauf führt Esc zurück zur Suche.
 
@@ -988,6 +990,78 @@ def _ask_fallback(terminal: "Terminal", state: State, error: str) -> bool:
             return False
 
 
+def download_audio(terminal: "Terminal", state: State, start_dir: Path) -> None:
+    """Audiospur des markierten Eintrags ins Startverzeichnis laden."""
+    videos = state.active_videos
+    if not videos:
+        return
+    video = videos[min(state.active_selected, len(videos) - 1)]
+    if video.kind == "playlist":
+        state.status = "Playlists lassen sich nicht als einzelne Audiospur laden"
+        state.status_style = "yellow"
+        return
+    ytdlp = _ytdlp_command()
+    if ytdlp is None:
+        state.status = "yt-dlp nicht gefunden"
+        state.status_style = "red"
+        return
+    state.error_message = ""
+    state.status = f"⬇ Audio: {video.title} → {start_dir}"
+    state.status_style = "green"
+    terminal.leave_raw()
+    draw(*build_screen(state))
+    _, _, reserve = _layout(_term_size()[1])
+    offset = 2 if reserve >= 3 else min(1, reserve)
+    if offset:
+        _write("\r\n" * offset)
+    command = ytdlp + [
+        "--no-warnings",
+        "--no-playlist",
+        "-f",
+        AUDIO_FORMAT,
+        "--",
+        video.url,
+    ]
+    errors: list[str] = []
+    try:
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=str(start_dir),
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+        except OSError as error:
+            state.status = f"yt-dlp konnte nicht gestartet werden: {error}"
+            state.status_style = "red"
+            return
+        reader = threading.Thread(
+            target=_drain_stream, args=(process.stderr, errors), daemon=True
+        )
+        reader.start()
+        try:
+            returncode = process.wait()
+        except KeyboardInterrupt:
+            process.terminate()
+            process.wait()
+            returncode = -1
+        finally:
+            reader.join(timeout=1)
+        if returncode == 0:
+            state.status = f"Audiospur geladen: {video.title} → {start_dir}"
+            state.status_style = "green"
+        else:
+            detail = _stderr_summary("".join(errors)) or (
+                f"yt-dlp endete mit Code {returncode}"
+            )
+            first_line = detail.splitlines()[0] if detail.splitlines() else detail
+            state.status = f"Download fehlgeschlagen: {first_line}"
+            state.status_style = "red"
+            state.error_message = detail
+    finally:
+        terminal.enter_raw()
+
+
 def copy_link(text: str) -> str | None:
     """Link in die Zwischenablage kopieren; None bei Erfolg, sonst Fehlertext."""
     last_error = ""
@@ -1319,8 +1393,10 @@ def build_screen(state: State) -> tuple[list[str], int, int]:
                 (" endlos scrollen   ", "dim"),
                 ("Enter", "bold"),
                 (" abspielen   ", "dim"),
-                ("Shift+Enter/Ctrl+A", "bold"),
-                (" Audio", "dim"),
+                ("Shift+Enter", "bold"),
+                (" Audio  ", "dim"),
+                ("Ctrl+A", "bold"),
+                (" Audio laden", "dim"),
             ],
             [
                 ("  Esc", "bold"),
@@ -1338,8 +1414,10 @@ def build_screen(state: State) -> tuple[list[str], int, int]:
                 (" wählen   ", "dim"),
                 ("Enter", "bold"),
                 (" abspielen/suchen   ", "dim"),
-                ("Shift+Enter/Ctrl+A", "bold"),
-                (" Audio", "dim"),
+                ("Shift+Enter", "bold"),
+                (" Audio   ", "dim"),
+                ("Ctrl+A", "bold"),
+                (" Audio laden", "dim"),
             ],
             [
                 ("  h", "bold"),
@@ -1640,6 +1718,8 @@ def main() -> int:
         return 1
 
     terminal = Terminal()
+    # Verzeichnis merken, aus dem ytcli gestartet wurde (Ziel für Downloads).
+    start_dir = Path.cwd()
     history = History()
     state = State(played=history.played)
     if not history.writable:
@@ -1714,8 +1794,10 @@ def main() -> int:
                     )
                 else:
                     play(terminal, state, history, audio_only=False)
-            elif name in ("shift_enter", "ctrl_enter", "ctrl_a"):
+            elif name in ("shift_enter", "ctrl_enter"):
                 play(terminal, state, history, audio_only=True)
+            elif name == "ctrl_a":
+                download_audio(terminal, state, start_dir)
             elif name == "copy_link":
                 videos = state.active_videos
                 if not videos:
