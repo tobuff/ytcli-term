@@ -811,7 +811,16 @@ def _mpv_base(video: Video) -> list[str] | None:
     mpv = shutil.which("mpv")
     if not mpv:
         return None
-    return [mpv, "--term-osd-bar", *_mpris_args(video)]
+    # mpv 0.42 stellt jedes yt-dlp-Format als eigene Edition/Spur bereit und
+    # gibt beim Start die ganze Liste aus. Nur das gewählte Format nutzen;
+    # Fortschrittsleiste, Titel und Tags erscheinen weiterhin.
+    return [
+        mpv,
+        "--term-osd-bar",
+        "--script-opts-append=ytdl_hook-all_formats=no",
+        "--script-opts-append=ytdl_hook-force_all_formats=no",
+        *_mpris_args(video),
+    ]
 
 
 def _play_direct(video: Video, audio_only: bool) -> tuple[bool, str]:
