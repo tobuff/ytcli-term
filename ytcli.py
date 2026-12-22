@@ -6,8 +6,9 @@ Start:  python3 ytcli.py   (oder: uv run ytcli.py)
 Suchbegriff eintippen und Enter drücken. In der Trefferliste mit den
 Pfeiltasten auswählen: Enter spielt das Video (max. 1080p), Shift+Enter
 (bzw. Ctrl+Enter) spielt nur das Audio in bester Qualität, Ctrl+A lädt nur
-die Audiospur des markierten Eintrags in das Verzeichnis, aus dem ytcli
-gestartet wurde. Befehle werden erst
+die Audiospur und Ctrl+V das Video des markierten Eintrags in das
+Verzeichnis, aus dem ytcli gestartet wurde. In der Eingabe bewegen ←/→
+den Cursor, Pos1/Ende springen an den Anfang/das Ende. Befehle werden erst
 mit Enter ausgeführt: "h" öffnet den Verlauf, "q" oder "e" beendet das
 Programm (Ctrl+C geht auch). Im Verlauf führt Esc zurück zur Suche.
 
@@ -209,6 +210,7 @@ HISTORY_PAGE = 20
 @dataclass
 class State:
     query: str = ""
+    cursor: int = 0  # Position im buffer (0 = vor dem ersten Zeichen)
     videos: list[Video] = field(default_factory=list)
     selected: int = 0
     scroll: int = 0
@@ -570,6 +572,7 @@ def _search_failed(state: State, message: str) -> None:
     state.status = message
     state.status_style = "red"
     state.buffer = ""
+    state.cursor = 0
 
 
 def run_search(state: State, playlists: bool = False) -> None:
@@ -621,6 +624,7 @@ def run_search(state: State, playlists: bool = False) -> None:
     state.selected = 0
     state.scroll = 0
     state.buffer = ""
+    state.cursor = 0
     state.mode = "search"
 
 
@@ -662,6 +666,8 @@ def open_history(state: State, history: History) -> None:
 
 # Video höchstens 1080p, Audio immer der beste verfügbare Stream.
 VIDEO_FORMAT = "bv*[height<=1080]+ba/b[height<=1080]/b"
+# Zum Herunterladen eine fertige Datei wählen, damit kein ffmpeg nötig ist.
+VIDEO_DOWNLOAD_FORMAT = "b[height<=1080]/b"
 AUDIO_FORMAT = "ba/b"
 MPRIS_SO = Path(__file__).resolve().with_name("mpv-mpris.so")
 
@@ -999,14 +1005,16 @@ def _ask_fallback(terminal: "Terminal", state: State, error: str) -> bool:
             return False
 
 
-def download_audio(terminal: "Terminal", state: State, start_dir: Path) -> None:
-    """Audiospur des markierten Eintrags ins Startverzeichnis laden."""
+def download_media(
+    terminal: "Terminal", state: State, start_dir: Path, audio_only: bool
+) -> None:
+    """Audio- oder Videospur des markierten Eintrags ins Startverzeichnis laden."""
     videos = state.active_videos
     if not videos:
         return
     video = videos[min(state.active_selected, len(videos) - 1)]
     if video.kind == "playlist":
-        state.status = "Playlists lassen sich nicht als einzelne Audiospur laden"
+        state.status = "Playlists lassen sich nicht als einzelne Datei laden"
         state.status_style = "yellow"
         return
     ytdlp = _ytdlp_command()
@@ -1014,8 +1022,10 @@ def download_audio(terminal: "Terminal", state: State, start_dir: Path) -> None:
         state.status = "yt-dlp nicht gefunden"
         state.status_style = "red"
         return
+    label = "Audio" if audio_only else "Video"
+    fmt = AUDIO_FORMAT if audio_only else VIDEO_DOWNLOAD_FORMAT
     state.error_message = ""
-    state.status = f"⬇ Audio: {video.title} → {start_dir}"
+    state.status = f"⬇ {label}: {video.title} → {start_dir}"
     state.status_style = "green"
     terminal.leave_raw()
     draw(*build_screen(state))
@@ -1027,7 +1037,7 @@ def download_audio(terminal: "Terminal", state: State, start_dir: Path) -> None:
         "--no-warnings",
         "--no-playlist",
         "-f",
-        AUDIO_FORMAT,
+        fmt,
         "--",
         video.url,
     ]
@@ -1057,7 +1067,7 @@ def download_audio(terminal: "Terminal", state: State, start_dir: Path) -> None:
         finally:
             reader.join(timeout=1)
         if returncode == 0:
-            state.status = f"Audiospur geladen: {video.title} → {start_dir}"
+            state.status = f"{label} geladen: {video.title} → {start_dir}"
             state.status_style = "green"
         else:
             detail = _stderr_summary("".join(errors)) or (
@@ -1204,6 +1214,34 @@ def _fit_left(text: str, width: int) -> str:
     while trimmed and cell_len("…" + trimmed) > width:
         trimmed = trimmed[1:]
     return "…" + trimmed
+
+
+def _input_view(text: str, cursor: int, width: int) -> tuple[str, int]:
+    """Eingabe so kürzen, dass der Cursor sichtbar bleibt.
+
+    Gibt den sichtbaren Text und die Cursor-Spalte (in Zellen ab Textanfang)
+    zurück. Der Cursor wird auf gültige Positionen begrenzt.
+    """
+    cursor = max(0, min(cursor, len(text)))
+    if cell_len(text) <= width:
+        return text, cell_len(text[:cursor])
+    if width <= 1:
+        return "…"[:width], 0
+    # Links so weit kürzen, dass vor dem Cursor Platz bleibt (samt „…“).
+    start = 0
+    while start < cursor and cell_len(text[start:cursor]) > width - 2:
+        start += 1
+    prefix = "…" if start > 0 else ""
+    room = width - cell_len(prefix)
+    # Rechts vom Cursor auffüllen, solange Platz ist („…“ am Ende freilassen).
+    end = cursor
+    while end < len(text) and cell_len(text[start : end + 1]) <= room - 1:
+        end += 1
+    while cell_len(prefix + text[start:end] + "…") > width and end > cursor:
+        end -= 1
+    suffix = "…" if end < len(text) else ""
+    shown = prefix + text[start:end] + suffix
+    return shown, cell_len(prefix + text[start:cursor])
 
 
 def _styled_line(parts: list[tuple[str, str]], width: int) -> Text:
@@ -1395,46 +1433,44 @@ def build_screen(state: State) -> tuple[list[str], int, int]:
     if gap_table:
         lines.append("")
 
+    download_hints = [
+        ("  Ctrl+A", "bold"),
+        (" Audio laden  ", "dim"),
+        ("Ctrl+V", "bold"),
+        (" Video laden  ", "dim"),
+        ("Ctrl+Y", "bold"),
+        (" Link kopieren", "dim"),
+    ]
     if history_mode:
         hint_lines = [
+            download_hints + [("  h", "bold"), (" neu laden", "dim")],
             [
                 ("  ↑/↓", "bold"),
-                (" endlos scrollen   ", "dim"),
+                (" scrollen  ", "dim"),
                 ("Enter", "bold"),
-                (" abspielen   ", "dim"),
+                (" abspielen  ", "dim"),
                 ("Shift+Enter", "bold"),
                 (" Audio  ", "dim"),
-                ("Ctrl+A", "bold"),
-                (" Audio laden", "dim"),
-            ],
-            [
-                ("  Esc", "bold"),
-                (" zurück zur Suche   ", "dim"),
-                ("h", "bold"),
-                (" + Enter: Verlauf neu laden   ", "dim"),
+                ("Esc", "bold"),
+                (" zurück  ", "dim"),
                 ("q/e", "bold"),
-                (" + Enter: beenden", "dim"),
+                (" beenden", "dim"),
             ],
         ]
     else:
         hint_lines = [
+            download_hints + [("  h", "bold"), (" Verlauf", "dim")],
             [
                 ("  ↑/↓", "bold"),
-                (" wählen   ", "dim"),
+                (" wählen  ", "dim"),
                 ("Enter", "bold"),
-                (" abspielen/suchen   ", "dim"),
+                (" abspielen  ", "dim"),
                 ("Shift+Enter", "bold"),
-                (" Audio   ", "dim"),
-                ("Ctrl+A", "bold"),
-                (" Audio laden", "dim"),
-            ],
-            [
-                ("  h", "bold"),
-                (" + Enter: Verlauf   ", "dim"),
-                ("q/e", "bold"),
-                (" + Enter: beenden   ", "dim"),
+                (" Audio  ", "dim"),
                 ("Esc", "bold"),
-                (" Eingabe löschen", "dim"),
+                (" löschen  ", "dim"),
+                ("q/e", "bold"),
+                (" beenden", "dim"),
             ],
         ]
     for hint in hint_lines[:hints_count]:
@@ -1454,11 +1490,11 @@ def build_screen(state: State) -> tuple[list[str], int, int]:
 
     prompt = " > "
     available = max(1, width - cell_len(prompt) - 1)
-    buffer = _fit_left(state.buffer, available)
+    buffer, cursor_offset = _input_view(state.buffer, state.cursor, available)
     lines.append(_render(Text(prompt + buffer, no_wrap=True), width))
 
     cursor_row = len(lines)
-    cursor_col = cell_len(prompt + buffer) + 1
+    cursor_col = cell_len(prompt) + cursor_offset + 1
     # Reserve unter dem Prompt: mpv schreibt seine Ausgabe erst darunter.
     # Bei einem Fehler stehen dort stattdessen die Meldungen, damit man sie
     # lesen kann, bevor der nächste Tastendruck den Bildschirm neu zeichnet.
@@ -1532,6 +1568,7 @@ _CSI_KEYS = {
 
 _CONTROL_KEYS = {
     "\x01": "ctrl_a",
+    "\x16": "ctrl_v",
     "\x03": "quit",
     "\x04": "quit",
     "\x05": "ctrl_a",
@@ -1584,6 +1621,8 @@ def _modified_key(codepoint: int, modifiers: int) -> tuple[str, str]:
     if ctrl:
         if codepoint == ord("a"):
             return "ctrl_a", ""
+        if codepoint == ord("v"):
+            return "ctrl_v", ""
         if codepoint in (ord("c"), ord("d")):
             return "quit", ""
         if codepoint == ord("u"):
@@ -1752,17 +1791,37 @@ def main() -> int:
             if name == "quit":
                 break
             if name == "text":
-                state.buffer += value
+                state.buffer = (
+                    state.buffer[: state.cursor] + value + state.buffer[state.cursor:]
+                )
+                state.cursor += len(value)
                 state.status = ""
             elif name == "backspace":
-                state.buffer = state.buffer[:-1]
+                if state.cursor > 0:
+                    state.buffer = (
+                        state.buffer[: state.cursor - 1] + state.buffer[state.cursor:]
+                    )
+                    state.cursor -= 1
+            elif name == "delete":
+                if state.cursor < len(state.buffer):
+                    state.buffer = (
+                        state.buffer[: state.cursor] + state.buffer[state.cursor + 1:]
+                    )
+            elif name == "left":
+                state.cursor = max(0, state.cursor - 1)
+            elif name == "right":
+                state.cursor = min(len(state.buffer), state.cursor + 1)
             elif name == "clear_input":
                 state.buffer = ""
+                state.cursor = 0
             elif name == "delete_word":
-                state.buffer = re.sub(r"\s*\S*$", "", state.buffer)
+                prefix = re.sub(r"\s*\S*$", "", state.buffer[: state.cursor])
+                state.buffer = prefix + state.buffer[state.cursor:]
+                state.cursor = len(prefix)
             elif name == "esc":
                 if state.buffer:
                     state.buffer = ""
+                    state.cursor = 0
                 elif state.mode == "history":
                     state.mode = "search"
             elif name == "up":
@@ -1774,13 +1833,17 @@ def main() -> int:
             elif name == "pagedown":
                 _move(state, rows)
             elif name == "home":
-                if state.active_videos:
+                if state.buffer:
+                    state.cursor = 0
+                elif state.active_videos:
                     if state.mode == "history":
                         state.history_selected = 0
                     else:
                         state.selected = 0
             elif name == "end":
-                if state.active_videos:
+                if state.buffer:
+                    state.cursor = len(state.buffer)
+                elif state.active_videos:
                     if state.mode == "history":
                         state.history_selected = len(state.history_videos) - 1
                     else:
@@ -1794,6 +1857,7 @@ def main() -> int:
                         break
                     if lowered in ("h", "history", "verlauf"):
                         state.buffer = ""
+                        state.cursor = 0
                         open_history(state, history)
                         continue
                     # „p <Text>“ sucht nur nach Playlists (Roh-Eingabe prüfen,
@@ -1806,7 +1870,9 @@ def main() -> int:
             elif name in ("shift_enter", "ctrl_enter"):
                 play(terminal, state, history, audio_only=True)
             elif name == "ctrl_a":
-                download_audio(terminal, state, start_dir)
+                download_media(terminal, state, start_dir, audio_only=True)
+            elif name == "ctrl_v":
+                download_media(terminal, state, start_dir, audio_only=False)
             elif name == "copy_link":
                 videos = state.active_videos
                 if not videos:
